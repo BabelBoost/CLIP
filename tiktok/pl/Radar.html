@@ -1,0 +1,82 @@
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Radar • Pamięć Wyborcy</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f4ef;color:#171b24;font:16px system-ui;margin:auto;width:min(1120px,92%)}header,form,nav,.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header,.bar{justify-content:space-between}header{padding:20px 0;border-bottom:2px solid}b,summary{cursor:pointer}strong{letter-spacing:2px}i{color:#dc283a}h1{font-size:clamp(36px,6vw,72px);letter-spacing:-.06em;margin:34px 0 18px}button,input,select,a,textarea{font:inherit;border:1px solid #ccc;border-radius:8px;background:white;color:inherit;padding:10px 14px;text-decoration:none}button,a{cursor:pointer;font-weight:600;font-size:14px}button:hover,a:hover{border-color:#df293b;color:#c22034}form{background:#161c28;padding:14px;border-radius:14px}#q{flex:1;min-width:160px;padding:14px}#go{background:#cf2036;color:white;border:none;padding:15px 24px}nav{margin:14px 0}nav button{border-radius:40px;background:transparent}p,small,details{color:#525967;font-size:14px}details{margin:16px 0}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:18px;margin-bottom:50px}article{background:white;border:1px solid #ddd;border-radius:14px;overflow:hidden;padding:16px;display:grid;gap:10px;align-content:start}img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#202836}h3{margin:0;line-height:1.25}article a{display:block;text-align:center;background:#202836;color:white}article a:hover{color:#fff;background:#c22034}input[type=number]{width:90px}textarea{width:100%}#msg{font-weight:600}label{font-size:14px}#links a{background:transparent;border:none;text-decoration:underline;padding:4px}summary{font-weight:bold}details input{max-width:100%}
+</style>
+<header><strong><i>▶</i> PAMIĘĆ WYBORCY</strong><a href="https://www.tiktok.com/@pamiecwyborcy" target=_blank rel=noopener>@pamiecwyborcy ↗</a></header>
+<h1>Radar nagrań<i>.</i></h1>
+<form id=search><input aria-label="Temat" id=q placeholder="Nazwisko, temat lub cytat…" type=search>
+<select id=age aria-label="Okres YouTube"><option value=0>Całe archiwum</option><option value=1>24 godziny</option><option value=7>7 dni</option><option value=30>30 dni</option></select><button id=go>Szukaj →</button></form>
+<nav id=topics></nav>
+<details><summary>Wyniki na żywo i ranking YouTube</summary><p>Wpisz własny klucz YouTube Data API v3 i kliknij Szukaj. Klucz pozostaje w pamięci strony do jej zamknięcia lub odświeżenia. Zapytania zużywają limit API. Okres dotyczy tylko wyników API.</p><input type=password id=key placeholder="Klucz API" autocomplete=off> <select id=order><option value=relevance>Trafność</option><option value=date>Najnowsze</option><option value=viewCount>Popularne</option></select><p>Ranking sortuje do 24 znalezionych filmów według średniej liczby wyświetleń na dobę od publikacji (minimum jedna doba). To przybliżenie, które nie mierzy aktualnych trendów TikToka.</p></details>
+<nav id=links></nav>
+<div class=bar><h2 id=heading>Katalog</h2><nav><button id=home>Wyniki</button><button id=book></button><button id=exporter>Eksport TXT</button></nav></div>
+<p id=msg role=status></p><section id=grid></section>
+<small>Przed montażem sprawdź kontekst wypowiedzi, datę i prawa do wykorzystania nagrania. Notatki są przechowywane w tej przeglądarce.</small>
+<script>
+const $=id=>document.getElementById(id), seed=[
+['fQbOmXWzxO8','Wybory kopertowe • przesłuchanie Jacka Sasina'],
+['HqbLz4rS56E','Pegasus • komisja śledcza'],
+['J5P-6wRztwM','Afera wizowa • pierwsze posiedzenie komisji'],
+['u5hqigmpk9o','Fundusz Sprawiedliwości • kto i na co wydawał miliony?'],
+['B5mn-Gn21rM','Wybory kopertowe • stanowisko KO w sprawie Mateusza Morawieckiego']
+].map(([id,title])=>({id,title}))
+let saved={},results=seed,serial=0,statusText='Katalog startowy • 5 nagrań. Wpisz temat, by zmienić też linki do wyszukiwarek.',only=false
+try{saved=JSON.parse(localStorage.pwRadar1||'{}')}catch{}
+function node(parent,tag,text){let el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+function link(parent,title,url){let a=node(parent,'a',title+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
+function links(){
+let t=$('q').value.trim()||'komisja śledcza Sejm',q=encodeURIComponent(t)
+$('links').replaceChildren();node($('links'),'small','Szukaj poza katalogiem')
+for(let [name,url] of Object.entries({YouTube:'https://www.youtube.com/results?search_query='+q,TikTok:'https://www.tiktok.com/search?q='+q,X:'https://x.com/search?q='+q+'%20filter%3Avideos',Sejm:'https://www.google.com/search?q=site%3Asejm.gov.pl%20transmisja%20'+q,NIK:'https://www.google.com/search?q=site%3Anik.gov.pl%20'+q,'Google Wideo':'https://www.google.com/search?tbm=vid&q='+q}))link($('links'),name,url)
+}
+for(let t of ['Wybory kopertowe','Pegasus','Afera wizowa','Fundusz Sprawiedliwości','Respiratory','Szpitale tymczasowe'])node($('topics'),'button',t).onclick=()=>{$('q').value=t;run()}
+const url=v=>'https://www.youtube.com/watch?v='+v.id+'&t='+(v.start||0)+'s'
+function persist(){try{localStorage.pwRadar1=JSON.stringify(saved)}catch{$('msg').textContent='Brak dostępu do pamięci. Wyeksportuj TXT przed zamknięciem.'}count()}
+function count(){$('book').textContent='Zapisane ('+Object.keys(saved).length+')'}
+function draw(){
+count();let list=only?Object.values(saved):results
+$('heading').textContent=(only?'Zapisane':'Wyniki')+' · '+list.length
+$('msg').textContent=only?'Zmienione czasy i notatki zapisują się automatycznie.':statusText
+$('grid').replaceChildren()
+for(let item of list){
+let v={start:0,len:35,note:'',...item,...saved[item.id]},card=node($('grid'),'article','')
+let img=node(card,'img','');img.alt='Miniatura YouTube';img.src='https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg';img.onerror=()=>img.remove()
+node(card,'small',v.info||'ARCHIWUM  /  YOUTUBE');node(card,'h3',v.title)
+let preview=link(card,'▶ Odtwórz od wskazanego czasu',url(v))
+let line=node(card,'div','')
+function update(){preview.href=url(v);if(saved[v.id]){saved[v.id]=v;persist()}}
+for(let [field,name,min] of [['start','Od (s) ',0],['len','  Długość (s) ',1]]){
+let input=node(node(line,'label',name),'input','');input.type='number';input.min=min;input.value=v[field];input.oninput=()=>{v[field]=Math.max(min,Math.floor(+input.value));update()};input.onchange=()=>input.value=v[field]}
+let note=node(card,'textarea','');note.placeholder='Hook na 3 sekundy, cytat, kontekst…';note.value=v.note;note.oninput=()=>{v.note=note.value;update()}
+let btn=node(card,'button',saved[v.id]?'Usuń z zapisanych':'+ Zapisz fragment')
+btn.onclick=()=>{if(saved[v.id]){delete saved[v.id];btn.textContent='+ Zapisz fragment'}else{saved[v.id]=v;btn.textContent='Usuń z zapisanych'}persist();if(only)draw()}
+}}
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l')
+async function run(){
+let token=++serial,t=$('q').value.trim(),key=$('key').value.trim()
+only=false;links()
+results=seed.filter(v=>norm(t).split(/\s+/).every(w=>norm(v.title).includes(w)))
+statusText=results.length?'Dopasowania z katalogu startowego.':'Brak dopasowań w katalogu. Użyj linków powyżej lub włącz API YouTube.'
+if(!key||!t){draw();return}
+statusText='Pobieram wyniki YouTube…';draw()
+async function api(path,p){let r=await fetch('https://www.googleapis.com/youtube/v3/'+path+'?'+new URLSearchParams(p),{headers:{'X-Goog-Api-Key':key},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error();return (await r.json()).items}
+try{
+let params={part:'snippet',type:'video',maxResults:24,q:t,order:$('order').value,relevanceLanguage:'pl'}
+if(+$('age').value)params.publishedAfter=new Date(Date.now()-86400000*$('age').value).toISOString()
+let found=await api('search',params)
+if(token!==serial)return
+let items=found.length?await api('videos',{part:'snippet,statistics',id:found.map(i=>i.id.videoId).join(',')}):[]
+if(token!==serial)return
+results=items.map(i=>{let s=i.snippet,d=new Date(s.publishedAt),rate=Math.round(Number(i.statistics?.viewCount||0)/Math.max(1,(Date.now()-d)/86400000))
+return {id:i.id,title:s.title,rate,info:rate.toLocaleString('pl')+' wyśw./dobę • '+s.channelTitle+' • '+d.toLocaleDateString('pl')}}).sort((a,b)=>b.rate-a.rate)
+statusText='YouTube • średnie tempo wyświetleń od publikacji'
+}catch{if(token!==serial)return;statusText='YouTube API niedostępne. Sprawdź klucz, limit i połączenie. Poniżej dopasowania lokalne.'}
+draw()}
+$('search').onsubmit=e=>{e.preventDefault();run()};$('q').oninput=links
+$('book').onclick=()=>{only=true;draw()};$('home').onclick=()=>{only=false;draw()}
+$('exporter').onclick=()=>{
+let data=Object.values(saved).map(v=>[v.title,url(v),v.start+'–'+(v.start+v.len)+' s',v.note].join('\n')).join('\n\n')
+if(!data){$('msg').textContent='Najpierw zapisz fragment.';return}
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download='Pamiec-Wyborcy.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+links();draw()
+</script></html>

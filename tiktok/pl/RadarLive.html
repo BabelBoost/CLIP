@@ -4,14 +4,20 @@
 </style>
 <header><strong><i>▶</i> PAMIĘĆ WYBORCY</strong><a href="https://www.tiktok.com/@pamiecwyborcy" target=_blank rel=noopener>@pamiecwyborcy ↗</a></header>
 <h1>Radar • Na bieżąco<i>.</i></h1>
-<nav><button id=refresh>↻ Pobierz najnowsze</button><button id=archive>Archiwum</button></nav>
+<p>Wyniki Google Wideo otworzą się w nowej karcie. Wybierz temat lub wpisz własne hasło. Okres dotyczy Google i rankingu w Radarze.</p>
+<form id=search method=get action="https://www.google.com/search" target=_blank rel=noopener>
+<input type=hidden name=udm value=7><input type=hidden name=hl value=pl><input type=hidden name=gl value=pl>
+<input id=q name=q type=search aria-label="Temat" placeholder="Nazwisko, wydarzenie, cytat…" value="Polska polityka Sejm">
+<select name=tbs id=age aria-label="Okres"><option value="qdr:d3">72 godziny</option><option value="qdr:d">24 godziny</option><option value="qdr:w">7 dni</option><option value="qdr:d30">30 dni</option></select>
+<button id=go>Szukaj w Google Wideo ↗</button></form>
+<nav id=topics></nav><nav id=links></nav>
+<h2>Zapisz znaleziony film</h2>
+<form id=add><input style="flex:1;min-width:140px" type=url id=video required placeholder="Wklej link z YouTube"><input id=titleInput placeholder="Tytuł lub temat"><button>Dodaj do zapisanych</button></form><p id=notice role=status></p>
+<hr><h2>Ranking w Radarze</h2><nav><button id=refresh>↻ Pobierz najnowsze</button><button id=archive>Archiwum</button></nav>
 <p>Co 15 minut w aktywnej karcie • najnowsze publikacje z 6 kanałów YouTube przez RSS2JSON. Serwis może zwracać dane z opóźnieniem. Do pośrednika trafiają adresy kanałów, bez Twoich zapytań.</p>
 <details><summary>Co oznaczają punkty?</summary><p>Świeżość 1–4 pkt. Za każdy motyw w tytule po 3 pkt (polityka, pieniądze, spór, decyzja), za pytanie lub cytat 1 pkt. Transmisje tracą 2 pkt. To wskazówki do selekcji. Radar nie ogląda filmów i nie prognozuje zasięgu TikToka.</p></details>
-<form id=search><input aria-label="Temat" id=q placeholder="Nazwisko, temat lub cytat…" type=search>
-<select id=age aria-label="Okres YouTube"><option value=3>72 godziny</option><option value=1>24 godziny</option><option value=7>7 dni</option><option value=30>30 dni</option></select><button id=go>Szukaj →</button></form>
-<nav id=topics></nav>
-<details><summary>Opcjonalnie • przeszukaj cały YouTube z kluczem API</summary><p>Wpisz własny klucz YouTube Data API v3 i kliknij Szukaj. Klucz pozostaje w pamięci strony do jej zamknięcia lub odświeżenia. Zapytania zużywają limit API. Bez klucza wyszukiwanie obejmuje tytuły i kanały w pobranych aktualnościach.</p><input type=password id=key placeholder="Klucz API" autocomplete=off> <select id=order><option value=relevance>Trafność</option><option value=date>Najnowsze</option><option value=viewCount>Popularne</option></select><p>Ranking sortuje do 24 znalezionych filmów według średniej liczby wyświetleń na dobę od publikacji (minimum jedna doba). To przybliżenie, które nie mierzy aktualnych trendów TikToka.</p></details>
-<nav id=links></nav>
+<details><summary>Opcjonalnie • przeszukaj cały YouTube z kluczem API</summary><p>Wpisz własny klucz YouTube Data API v3 i kliknij Pobierz z YouTube. Klucz pozostaje w pamięci strony do jej zamknięcia lub odświeżenia. Zapytania zużywają limit API. </p><input type=password id=key placeholder="Klucz API" autocomplete=off> <select id=order><option value=relevance>Trafność</option><option value=date>Najnowsze</option><option value=viewCount>Popularne</option></select><button id=apiBtn>Pobierz z YouTube</button><p>Ranking sortuje do 24 znalezionych filmów według średniej liczby wyświetleń na dobę od publikacji (minimum jedna doba). To przybliżenie, które nie mierzy aktualnych trendów TikToka.</p></details>
+
 <div class=bar><h2 id=heading>Katalog</h2><nav><button id=home>Wyniki</button><button id=book></button><button id=exporter>Eksport TXT</button></nav></div>
 <p id=msg role=status></p><nav id=sources></nav><section id=grid></section>
 <small>Przed montażem sprawdź kontekst wypowiedzi, datę i prawa do wykorzystania nagrania. Notatki są przechowywane w tej przeglądarce.</small>
@@ -27,12 +33,13 @@ let saved={},results=seed,serial=0,statusText='Katalog startowy • 5 nagrań. W
 try{saved=JSON.parse(localStorage.pwRadar1||'{}')}catch{}
 function node(parent,tag,text){let el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
 function link(parent,title,url){let a=node(parent,'a',title+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
+function days(){return {'qdr:d':1,'qdr:d3':3,'qdr:w':7,'qdr:d30':30}[$('age').value]||3}
 function links(){
 let t=$('q').value.trim()||'komisja śledcza Sejm',q=encodeURIComponent(t)
-$('links').replaceChildren();node($('links'),'small','Szukaj poza katalogiem')
-for(let [name,url] of Object.entries({YouTube:'https://www.youtube.com/results?search_query='+q,TikTok:'https://www.tiktok.com/search?q='+q,X:'https://x.com/search?q='+q+'%20filter%3Avideos',Sejm:'https://www.google.com/search?q=site%3Asejm.gov.pl%20transmisja%20'+q,NIK:'https://www.google.com/search?q=site%3Anik.gov.pl%20'+q,'Google Wideo':'https://www.google.com/search?tbm=vid&q='+q}))link($('links'),name,url)
+$('links').replaceChildren();node($('links'),'small','Inne serwisy • bez filtra czasu')
+for(let [name,url] of Object.entries({YouTube:'https://www.youtube.com/results?search_query='+q,TikTok:'https://www.tiktok.com/search?q='+q,X:'https://x.com/search?q='+q+'%20filter%3Avideos',Sejm:'https://www.google.com/search?q=site%3Asejm.gov.pl%20transmisja%20'+q,NIK:'https://www.google.com/search?q=site%3Anik.gov.pl%20'+q}))link($('links'),name,url)
 }
-for(let t of ['Wybory kopertowe','Pegasus','Afera wizowa','Fundusz Sprawiedliwości','Respiratory','Szpitale tymczasowe'])node($('topics'),'button',t).onclick=()=>{$('q').value=t;run()}
+for(let t of ['Polska polityka','Sejm debata','Tusk','Nawrocki','Wybory kopertowe','Pegasus','Afera wizowa','Fundusz Sprawiedliwości','Respiratory','Szpitale tymczasowe'])node($('topics'),'button',t).onclick=()=>{$('q').value=t;links();$('search').requestSubmit()}
 const url=v=>'https://www.youtube.com/watch?v='+v.id+'&t='+(v.start||0)+'s'
 function persist(){try{localStorage.pwRadar1=JSON.stringify(saved)}catch{$('msg').textContent='Brak dostępu do pamięci. Wyeksportuj TXT przed zamknięciem.'}count()}
 function count(){$('book').textContent='Zapisane ('+Object.keys(saved).length+')'}
@@ -64,7 +71,7 @@ results=[];statusText='Pobieram wyniki YouTube…';draw()
 async function api(path,p){let r=await fetch('https://www.googleapis.com/youtube/v3/'+path+'?'+new URLSearchParams(p),{headers:{'X-Goog-Api-Key':key},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error();return (await r.json()).items}
 try{
 let params={part:'snippet',type:'video',maxResults:24,q:t,order:$('order').value,relevanceLanguage:'pl'}
-if(+$('age').value)params.publishedAfter=new Date(Date.now()-86400000*$('age').value).toISOString()
+if(days())params.publishedAfter=new Date(Date.now()-86400000*days()).toISOString()
 let found=await api('search',params)
 if(token!==serial)return
 let items=found.length?await api('videos',{part:'snippet,statistics',id:found.map(i=>i.id.videoId).join(',')}):[]
@@ -74,7 +81,19 @@ return {id:i.id,title:s.title,rate,info:rate.toLocaleString('pl')+' wyśw./dobę
 statusText='YouTube • średnie tempo wyświetleń od publikacji'
 }catch{if(token!==serial)return;statusText='YouTube API niedostępne. Sprawdź klucz, limit i połączenie. Kliknij Pobierz najnowsze, aby wrócić do kanałów.'}
 draw()}
-$('search').onsubmit=e=>{e.preventDefault();run()};$('q').oninput=links
+$('search').onsubmit=()=>{if(!$('q').value.trim())$('q').value='Polska polityka Sejm';links()}
+$('apiBtn').onclick=()=>{if(!$('key').value.trim()||!$('q').value.trim()){ $('msg').textContent='Podaj klucz i temat.';return }run()}
+$('add').onsubmit=e=>{
+e.preventDefault()
+try{
+let u=new URL($('video').value.trim()),host=u.hostname.replace(/^(www\.|m\.)/,'')
+let id=host==='youtu.be'?u.pathname.slice(1):host==='youtube.com'?(u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.match(/^\/(shorts|live|embed)\/([a-zA-Z0-9_-]{11})/)?.[2]):''
+if(!/^[a-zA-Z0-9_-]{11}$/.test(id))throw Error()
+let start=parseInt(u.searchParams.get('t'),10)||0
+saved[id]={start,len:35,note:'',...saved[id],id,title:$('titleInput').value.trim()||saved[id]?.title||'YouTube • '+id}
+only=true;draw();persist();$('notice').textContent='Dodano do listy poniżej.';$('add').reset()
+}catch{$('notice').textContent='Wklej link do filmu YouTube, Shorts lub youtu.be.'}}
+$('q').oninput=links
 $('book').onclick=()=>{only=true;draw()};$('home').onclick=()=>{only=false;draw()}
 $('exporter').onclick=()=>{
 let data=Object.values(saved).map(v=>[v.title,url(v),v.start+'–'+(v.start+v.len)+' s',v.note].join('\n')).join('\n\n')
@@ -90,7 +109,7 @@ const channels={
 let pool=[],failed=[],checked='',mode='live',pending=false
 function rank(v,now){
 let h=(now-v.time)/3600000
-if(!(h>=0&&h<=24*Number($('age').value)))return null
+if(!(h>=0&&h<=24*days()))return null
 let s=norm(v.title),why=[],points=0
 for(let [re,n,label] of [
 [/sejm|senat|minister|premier|prezydent|tusk|nawrock|kaczyn|ziobr|pis\b|rzad|posel|posl|polity|wybor|komisj|ustaw|weta|weto|konfederac|koalicj|budzet|prokuratur/,3,'polityka'],
@@ -104,9 +123,9 @@ let score=points+(h<6?4:h<24?3:h<48?2:1)
 return {...v,score,info:v.source+' • '+new Date(v.time).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'})+' • '+score+' pkt • '+(why.join(', ')||'tylko świeżość')}
 }
 function renderLive(){
-let terms=norm($('q').value.trim()).split(/\s+/)
+let terms=[]
 results=pool.map(v=>rank(v,Date.now())).filter(v=>v&&terms.every(t=>norm(v.title+' '+v.source).includes(t))).sort((a,b)=>b.score-a.score||b.time-a.time)
-statusText=pending?'Sprawdzam kanały…':('Sprawdzono o '+checked+' • '+(6-failed.length)+'/6 kanałów. '+(failed.length?'Brak odpowiedzi lub wpisów z kanałów: '+failed.join(', ')+'. ':'')+(!results.length?'Brak pasujących nagrań. Sprawdź linki poniżej lub rozszerz okres.':''))
+statusText=pending?'Sprawdzam kanały…':('Sprawdzono o '+checked+' • '+(6-failed.length)+'/6 kanałów. '+(failed.length?'Brak odpowiedzi lub wpisów z kanałów: '+failed.join(', ')+'. ':'')+(!results.length?'Brak pasujących nagrań. Użyj wyszukiwarki Google Wideo u góry.':''))
 draw()
 }
 async function channel([source,id]){
